@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Fantasy Starting 5</title>
+    <!-- Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #001233; /* A deep navy blue background */
+            color: #ffffff; /* White text for contrast */
+            /* NBA logo as a background image */
+            background-image: url('https://upload.wikimedia.org/wikipedia/en/thumb/0/03/National_Basketball_Association_logo.svg/1200px-National_Basketball_Association_logo.svg.png');
+            background-size: 50%;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .team-card, .player-card {
+            background-color: #1a233a; /* Darker blue for cards */
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+        }
+        .team-card:hover, .player-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+        .add-btn {
+            background-color: #e53e3e; /* Red for add button */
+            transition: background-color 0.2s;
+        }
+        .add-btn:hover {
+            background-color: #c53030; /* Darker red on hover */
+        }
+        .added-player-card {
+            background-color: #2b3a5b; /* Slightly lighter blue for selected players */
+        }
+        .team-roster-section {
+            display: none; /* Hide roster section by default */
+        }
+        .team-roster-slot {
+            min-height: 80px; /* Ensure slots have a minimum height */
+        }
+        .team-card-red {
+            border: 2px solid #e53e3e; /* Red border for Team 1 */
+        }
+        .team-card-blue {
+            border: 2px solid #3182ce; /* Blue border for Team 2 */
+        }
+        .highlight-border-red {
+            border-width: 4px;
+            border-color: #e53e3e;
+        }
+        .highlight-border-blue {
+            border-width: 4px;
+            border-color: #3182ce;
+        }
+        .message-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s, visibility 0s 0.5s;
+            z-index: 100;
+            color: #ffffff;
+        }
+        .message-box.show {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.5s;
+        }
+        .message-success {
+            background-color: #48bb78;
+        }
+        .message-error {
+            background-color: #e53e3e;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-4 md:p-8">
+    <!-- Game Container -->
+    <div class="container mx-auto">
+        <!-- Header with a white background for visibility -->
+        <header class="text-center mb-10 p-4 rounded-xl bg-white text-gray-900">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-2">NBA Fantasy Starting 5</h1>
+            <p class="text-lg md:text-xl text-gray-600">Draft your ultimate team with a $50 budget.</p>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Team Pool / Player Roster Section -->
+            <div id="main-content" class="lg:col-span-2 p-6 rounded-2xl bg-gray-800 shadow-xl border border-gray-700">
+                <!-- Team List View -->
+                <div id="team-list-view">
+                    <h2 class="text-2xl md:text-3xl font-bold mb-4 text-white">Select a Team</h2>
+                    <div id="team-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        <!-- Team cards will be dynamically added here -->
+                    </div>
+                </div>
+
+                <!-- Player Roster View (Initially hidden) -->
+                <div id="player-roster-view" class="team-roster-section">
+                    <button id="back-btn" class="px-4 py-2 mb-4 bg-gray-700 hover:bg-gray-600 font-bold rounded-full transition-colors shadow-lg">
+                        &larr; Back to Teams
+                    </button>
+                    <h2 class="text-2xl md:text-3xl font-bold mb-4 text-white" id="roster-title"></h2>
+                    <div id="roster-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                        <!-- Players for the selected team will be added here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Rosters Section -->
+            <div class="lg:col-span-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-8">
+                <!-- Team 1 Roster -->
+                <div class="p-6 rounded-2xl bg-gray-800 shadow-xl team-card-red">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl md:text-3xl font-bold text-red-500">Team 1</h2>
+                        <div class="text-xl font-bold">
+                            Budget: $<span id="team1-budget">50</span>
+                        </div>
+                    </div>
+                    <div id="team1-roster" class="space-y-3">
+                        <!-- Team 1 players will be added here -->
+                    </div>
+                </div>
+
+                <!-- Team 2 Roster -->
+                <div class="p-6 rounded-2xl bg-gray-800 shadow-xl team-card-blue">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl md:text-3xl font-bold text-blue-500">Team 2</h2>
+                        <div class="text-xl font-bold">
+                            Budget: $<span id="team2-budget">50</span>
+                        </div>
+                    </div>
+                    <div id="team2-roster" class="space-y-3">
+                        <!-- Team 2 players will be added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons and Message Box -->
+        <div class="flex justify-center mt-10 space-x-4">
+            <button id="reset-btn" class="px-6 py-3 bg-white text-blue-800 hover:bg-gray-200 font-bold rounded-full transition-colors shadow-lg">Reset Game</button>
+        </div>
+        
+        <!-- Message box for feedback -->
+        <div id="message-box" class="message-box rounded-full shadow-lg"></div>
+    </div>
+
+    <script>
+        // Data structure for players by team with primary and secondary positions
+        const teamsData = {
+            "ATL": { name: "Atlanta Hawks", players: [
+                { name: "Trae Young", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Dejounte Murray", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "De'Andre Hunter", cost: 4, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Jalen Johnson", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Clint Capela", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Onyeka Okongwu", cost: 5, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Bogdan Bogdanović", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Saddiq Bey", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Vit Krejci", cost: 1, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Bruno Fernando", cost: 2, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Wesley Matthews", cost: 1, primaryPosition: "SG", secondaryPosition: null }
+            ]},
+            "BOS": { name: "Boston Celtics", players: [
+                { name: "Jayson Tatum", cost: 12, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Jaylen Brown", cost: 10, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Kristaps Porziņģis", cost: 8, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Derrick White", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jrue Holiday", cost: 8, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Al Horford", cost: 6, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Sam Hauser", cost: 3, primaryPosition: "SF", secondaryPosition: null },
+                { name: "Payton Pritchard", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Luke Kornet", cost: 1, primaryPosition: "C", secondaryPosition: null },
+                { name: "Oshae Brissett", cost: 1, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Xavier Tillman", cost: 4, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "BKN": { name: "Brooklyn Nets", players: [
+                { name: "Mikal Bridges", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Cam Thomas", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Nic Claxton", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Dorian Finney-Smith", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Dennis Schröder", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Lonnie Walker IV", cost: 3, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Cameron Johnson", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Spencer Dinwiddie", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Day'Ron Sharpe", cost: 2, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Trendon Watford", cost: 1, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Harry Giles III", cost: 1, primaryPosition: "C", secondaryPosition: "PF" }
+            ]},
+            "CHA": { name: "Charlotte Hornets", players: [
+                { name: "LaMelo Ball", cost: 10, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Brandon Miller", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Miles Bridges", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Grant Williams", cost: 4, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "P.J. Washington", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Terry Rozier", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Cody Martin", cost: 2, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Nick Richards", cost: 3, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Frank Ntilikina", cost: 1, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Seth Curry", cost: 3, primaryPosition: "SG", secondaryPosition: "PG" }
+            ]},
+            "CHI": { name: "Chicago Bulls", players: [
+                { name: "DeMar DeRozan", cost: 10, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Zach LaVine", cost: 8, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Nikola Vučević", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Coby White", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Andre Drummond", cost: 4, primaryPosition: "C", secondaryPosition: null },
+                { name: "Alex Caruso", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Patrick Williams", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Torrey Craig", cost: 2, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Ayo Dosunmu", cost: 5, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jevon Carter", cost: 3, primaryPosition: "PG", secondaryPosition: null }
+            ]},
+            "CLE": { name: "Cleveland Cavaliers", players: [
+                { name: "Donovan Mitchell", cost: 12, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Darius Garland", cost: 8, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Evan Mobley", cost: 8, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Jarrett Allen", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Caris LeVert", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Max Strus", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Isaac Okoro", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Georges Niang", cost: 2, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Craig Porter Jr.", cost: 1, primaryPosition: "PG", secondaryPosition: null },
+                { name: "Damian Jones", cost: 1, primaryPosition: "C", secondaryPosition: null }
+            ]},
+            "DAL": { name: "Dallas Mavericks", players: [
+                { name: "Luka Dončić", cost: 15, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Kyrie Irving", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Daniel Gafford", cost: 5, primaryPosition: "C", secondaryPosition: null },
+                { name: "Josh Green", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Tim Hardaway Jr.", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "P.J. Washington", cost: 6, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Dereck Lively II", cost: 6, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Derrick Jones Jr.", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Maxi Kleber", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Jaden Hardy", cost: 4, primaryPosition: "SG", secondaryPosition: "PG" }
+            ]},
+            "DEN": { name: "Denver Nuggets", players: [
+                { name: "Nikola Jokić", cost: 15, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Jamal Murray", cost: 10, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Aaron Gordon", cost: 6, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Michael Porter Jr.", cost: 8, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Kentavious Caldwell-Pope", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Reggie Jackson", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Christian Braun", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Zeke Nnaji", cost: 2, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Justin Holiday", cost: 2, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Hunter Tyson", cost: 1, primaryPosition: "SF", secondaryPosition: null }
+            ]},
+            "DET": { name: "Detroit Pistons", players: [
+                { name: "Cade Cunningham", cost: 8, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Jaden Ivey", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Ausar Thompson", cost: 5, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Jalen Duren", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Isaiah Stewart", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Bojan Bogdanović", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Marcus Sasser", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Killian Hayes", cost: 2, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "James Wiseman", cost: 2, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "James Knox", cost: 1, primaryPosition: "SF", secondaryPosition: "PF" }
+            ]},
+            "GSW": { name: "Golden State Warriors", players: [
+                { name: "Stephen Curry", cost: 15, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Klay Thompson", cost: 8, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Draymond Green", cost: 8, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Chris Paul", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Andrew Wiggins", cost: 6, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Jonathan Kuminga", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Moses Moody", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Brandin Podziemski", cost: 5, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Kevon Looney", cost: 5, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Gary Payton II", cost: 4, primaryPosition: "SG", secondaryPosition: "PG" }
+            ]},
+            "HOU": { name: "Houston Rockets", players: [
+                { name: "Jalen Green", cost: 8, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Jabari Smith Jr.", cost: 6, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Fred VanVleet", cost: 8, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Alperen Şengün", cost: 8, primaryPosition: "C", secondaryPosition: null },
+                { name: "Amen Thompson", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Dillon Brooks", cost: 5, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Tari Eason", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Jeff Green", cost: 2, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Cam Whitmore", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Aaron Holiday", cost: 2, primaryPosition: "PG", secondaryPosition: "SG" }
+            ]},
+            "IND": { name: "Indiana Pacers", players: [
+                { name: "Tyrese Haliburton", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Myles Turner", cost: 6, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Pascal Siakam", cost: 10, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Obi Toppin", cost: 4, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Buddy Hield", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Andrew Nembhard", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Bennedict Mathurin", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Jalen Smith", cost: 3, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Aaron Nesmith", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Isaiah Jackson", cost: 3, primaryPosition: "C", secondaryPosition: "PF" }
+            ]},
+            "LAC": { name: "Los Angeles Clippers", players: [
+                { name: "Kawhi Leonard", cost: 12, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Paul George", cost: 10, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "James Harden", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Russell Westbrook", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Ivica Zubac", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Norman Powell", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Terance Mann", cost: 5, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Mason Plumlee", cost: 4, primaryPosition: "C", secondaryPosition: null },
+                { name: "Daniel Theis", cost: 3, primaryPosition: "C", secondaryPosition: "PF" }
+            ]},
+            "LAL": { name: "Los Angeles Lakers", players: [
+                { name: "LeBron James", cost: 15, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Anthony Davis", cost: 12, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "D'Angelo Russell", cost: 8, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Austin Reaves", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Rui Hachimura", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Jarred Vanderbilt", cost: 4, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Gabe Vincent", cost: 3, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Christian Wood", cost: 2, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Taurean Prince", cost: 3, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Jaxson Hayes", cost: 2, primaryPosition: "C", secondaryPosition: "PF" }
+            ]},
+            "MEM": { name: "Memphis Grizzlies", players: [
+                { name: "Ja Morant", cost: 10, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Jaren Jackson Jr.", cost: 10, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Desmond Bane", cost: 8, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Marcus Smart", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Brandon Clarke", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Luke Kennard", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Ziaire Williams", cost: 2, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Santi Aldama", cost: 5, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Derrick Rose", cost: 3, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "John Konchar", cost: 2, primaryPosition: "SG", secondaryPosition: "SF" }
+            ]},
+            "MIA": { name: "Miami Heat", players: [
+                { name: "Jimmy Butler", cost: 12, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Bam Adebayo", cost: 10, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Tyler Herro", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Terry Rozier", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Duncan Robinson", cost: 5, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Kyle Lowry", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Caleb Martin", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Nikola Jović", cost: 2, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Haywood Highsmith", cost: 2, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Kevin Love", cost: 3, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "MIL": { name: "Milwaukee Bucks", players: [
+                { name: "Giannis Antetokounmpo", cost: 15, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Damian Lillard", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Khris Middleton", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Brook Lopez", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Malik Beasley", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Bobby Portis", cost: 6, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Pat Connaughton", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "AJ Green", cost: 1, primaryPosition: "SG", secondaryPosition: null },
+                { name: "MarJon Beauchamp", cost: 2, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Thanasis Antetokounmpo", cost: 1, primaryPosition: "SF", secondaryPosition: null }
+            ]},
+            "MIN": { name: "Minnesota Timberwolves", players: [
+                { name: "Anthony Edwards", cost: 12, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Karl-Anthony Towns", cost: 10, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Rudy Gobert", cost: 8, primaryPosition: "C", secondaryPosition: null },
+                { name: "Mike Conley", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Jaden McDaniels", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Naz Reid", cost: 6, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Kyle Anderson", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Monte Morris", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Nickeil Alexander-Walker", cost: 4, primaryPosition: "SG", secondaryPosition: "PG" }
+            ]},
+            "NOP": { name: "New Orleans Pelicans", players: [
+                { name: "Zion Williamson", cost: 10, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Brandon Ingram", cost: 10, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "CJ McCollum", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jonas Valančiūnas", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Herb Jones", cost: 5, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Trey Murphy III", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Naji Marshall", cost: 4, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Jose Alvarado", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Larry Nance Jr.", cost: 3, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "NYK": { name: "New York Knicks", players: [
+                { name: "Jalen Brunson", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Julius Randle", cost: 10, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "OG Anunoby", cost: 8, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Isaiah Hartenstein", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Donte DiVincenzo", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Josh Hart", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Bojan Bogdanović", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Mitchell Robinson", cost: 4, primaryPosition: "C", secondaryPosition: null },
+                { name: "Precious Achiuwa", cost: 3, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "OKC": { name: "Oklahoma City Thunder", players: [
+                { name: "Shai Gilgeous-Alexander", cost: 12, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Chet Holmgren", cost: 10, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Jalen Williams", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Josh Giddey", cost: 6, primaryPosition: "PG", secondaryPosition: "SF" },
+                { name: "Luguentz Dort", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Cason Wallace", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Isaiah Joe", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Kenrich Williams", cost: 2, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Aleksej Pokuševski", cost: 1, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "ORL": { name: "Orlando Magic", players: [
+                { name: "Paolo Banchero", cost: 10, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Franz Wagner", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Cole Anthony", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Wendell Carter Jr.", cost: 6, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Jalen Suggs", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jonathan Isaac", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Gary Harris", cost: 4, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Markelle Fultz", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" }
+            ]},
+            "PHI": { name: "Philadelphia 76ers", players: [
+                { name: "Joel Embiid", cost: 15, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Tyrese Maxey", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Buddy Hield", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Tobias Harris", cost: 8, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Kelly Oubre Jr.", cost: 6, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Paul Reed", cost: 4, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Mo Bamba", cost: 2, primaryPosition: "C", secondaryPosition: null },
+                { name: "Nicolas Batum", cost: 3, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Kyle Lowry", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" }
+            ]},
+            "PHX": { name: "Phoenix Suns", players: [
+                { name: "Kevin Durant", cost: 12, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Devin Booker", cost: 12, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Bradley Beal", cost: 10, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jusuf Nurkić", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Grayson Allen", cost: 6, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Eric Gordon", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Thaddeus Young", cost: 3, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Nassir Little", cost: 2, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Royce O'Neale", cost: 4, primaryPosition: "SF", secondaryPosition: "PF" }
+            ]},
+            "POR": { name: "Portland Trail Blazers", players: [
+                { name: "Anfernee Simons", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Scoot Henderson", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Deandre Ayton", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Jerami Grant", cost: 8, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Shaedon Sharpe", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Malcolm Brogdon", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Matisse Thybulle", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Duop Reath", cost: 2, primaryPosition: "C", secondaryPosition: null }
+            ]},
+            "SAC": { name: "Sacramento Kings", players: [
+                { name: "De'Aaron Fox", cost: 12, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Domantas Sabonis", cost: 12, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Kevin Huerter", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Harrison Barnes", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Davion Mitchell", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Malik Monk", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Trey Lyles", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Keegan Murray", cost: 6, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Sasha Vezenkov", cost: 1, primaryPosition: "PF", secondaryPosition: "SF" }
+            ]},
+            "SAS": { name: "San Antonio Spurs", players: [
+                { name: "Victor Wembanyama", cost: 12, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Devin Vassell", cost: 8, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Jeremy Sochan", cost: 5, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Keldon Johnson", cost: 6, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Cedi Osman", cost: 4, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Zach Collins", cost: 5, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Tre Jones", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Malaki Branham", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Blake Wesley", cost: 2, primaryPosition: "PG", secondaryPosition: "SG" }
+            ]},
+            "TOR": { name: "Toronto Raptors", players: [
+                { name: "Scottie Barnes", cost: 10, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "RJ Barrett", cost: 8, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Immanuel Quickley", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Jakob Poeltl", cost: 5, primaryPosition: "C", secondaryPosition: null },
+                { name: "Dennis Schröder", cost: 4, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Gary Trent Jr.", cost: 4, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Bruce Brown", cost: 5, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Kelly Olynyk", cost: 4, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Chris Boucher", cost: 3, primaryPosition: "PF", secondaryPosition: "C" }
+            ]},
+            "UTA": { name: "Utah Jazz", players: [
+                { name: "Lauri Markkanen", cost: 10, primaryPosition: "PF", secondaryPosition: "SF" },
+                { name: "Collin Sexton", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Jordan Clarkson", cost: 6, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Keyonte George", cost: 5, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "John Collins", cost: 5, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Walker Kessler", cost: 6, primaryPosition: "C", secondaryPosition: null },
+                { name: "Talen Horton-Tucker", cost: 3, primaryPosition: "SG", secondaryPosition: "SF" },
+                { name: "Taylor Hendricks", cost: 2, primaryPosition: "PF", secondaryPosition: "SF" }
+            ]},
+            "WAS": { name: "Washington Wizards", players: [
+                { name: "Jordan Poole", cost: 8, primaryPosition: "SG", secondaryPosition: "PG" },
+                { name: "Kyle Kuzma", cost: 8, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Tyus Jones", cost: 6, primaryPosition: "PG", secondaryPosition: "SG" },
+                { name: "Corey Kispert", cost: 5, primaryPosition: "SF", secondaryPosition: "SG" },
+                { name: "Deni Avdija", cost: 5, primaryPosition: "SF", secondaryPosition: "PF" },
+                { name: "Daniel Gafford", cost: 4, primaryPosition: "C", secondaryPosition: "PF" },
+                { name: "Marvin Bagley III", cost: 4, primaryPosition: "PF", secondaryPosition: "C" },
+                { name: "Landry Shamet", cost: 2, primaryPosition: "SG", secondaryPosition: "PG" }
+            ]}
+        };
+
+        // Game State Variables
+        const positions = ["PG", "SG", "SF", "PF", "C"];
+
+        const initialRoster = () => {
+            const roster = {};
+            positions.forEach(pos => roster[pos] = null);
+            return roster;
+        };
+        
+        const teams = {
+            'team1': { budget: 50, roster: initialRoster() },
+            'team2': { budget: 50, roster: initialRoster() }
+        };
+
+        let currentPlayer = 'team1';
+
+        // DOM elements
+        const teamListEl = document.getElementById('team-list');
+        const teamListViewEl = document.getElementById('team-list-view');
+        const playerRosterViewEl = document.getElementById('player-roster-view');
+        const rosterTitleEl = document.getElementById('roster-title');
+        const rosterListEl = document.getElementById('roster-list');
+        const backBtn = document.getElementById('back-btn');
+        const team1BudgetEl = document.getElementById('team1-budget');
+        const team2BudgetEl = document.getElementById('team2-budget');
+        const team1RosterEl = document.getElementById('team1-roster');
+        const team2RosterEl = document.getElementById('team2-roster');
+        const messageBoxEl = document.getElementById('message-box');
+        const resetBtn = document.getElementById('reset-btn');
+
+        /**
+         * Generates a unique, colorized placeholder image URL for a player.
+         * @param {object} player The player object.
+         * @returns {string} The URL for the placeholder image.
+         */
+        function getPlayerImageUrl(player) {
+            const nameInitials = player.name.split(' ').map(n => n[0]).join('');
+            const colors = {
+                'PG': '4299e1', // Blue
+                'SG': 'f6ad55', // Orange
+                'SF': '48bb78', // Green
+                'PF': '9f7aea', // Purple
+                'C': 'e53e3e',  // Red
+            };
+            const bgColor = colors[player.primaryPosition] || 'cbd5e0';
+            const textColor = '000000';
+            return `https://placehold.co/120x120/${bgColor}/${textColor}?text=${nameInitials}`;
+        }
+        
+        /**
+         * Renders the team cards in the main view.
+         */
+        function renderTeamList() {
+            teamListEl.innerHTML = ''; // Clear the list
+            Object.keys(teamsData).forEach(teamAbbr => {
+                const team = teamsData[teamAbbr];
+                const teamCard = document.createElement('div');
+                teamCard.className = 'team-card p-4 rounded-xl flex flex-col justify-between items-center text-center shadow-md cursor-pointer';
+                teamCard.innerHTML = `
+                    <h3 class="text-xl md:text-2xl font-semibold text-white">${team.name}</h3>
+                    <p class="text-lg text-gray-400 font-medium">${teamAbbr}</p>
+                `;
+                // Add event listener to the card
+                teamCard.addEventListener('click', () => showTeamRoster(teamAbbr));
+                teamListEl.appendChild(teamCard);
+            });
+            teamListViewEl.style.display = 'block';
+            playerRosterViewEl.style.display = 'none';
+        }
+
+        /**
+         * Renders the players for a specific team.
+         * @param {string} teamAbbr The abbreviation of the team to display.
+         */
+        function showTeamRoster(teamAbbr) {
+            const team = teamsData[teamAbbr];
+            rosterTitleEl.textContent = team.name + " Roster";
+            rosterListEl.innerHTML = '';
+            
+            const allDraftedPlayers = [...Object.values(teams.team1.roster), ...Object.values(teams.team2.roster)].filter(p => p !== null);
+
+            // Render player cards for the selected team
+            team.players.forEach(player => {
+                const playerCard = document.createElement('div');
+                playerCard.className = 'player-card p-4 rounded-xl flex flex-col justify-between items-center text-center shadow-md';
+                
+                // Check if player is already drafted
+                const isDrafted = allDraftedPlayers.some(p => p.name === player.name);
+                
+                let buttonHtml = '';
+                if (isDrafted) {
+                    playerCard.classList.add('opacity-50', 'cursor-not-allowed');
+                    buttonHtml = '<button class="w-full px-4 py-2 mt-2 rounded-full font-bold text-gray-400 bg-gray-600 cursor-not-allowed" disabled>Drafted</button>';
+                } else {
+                    buttonHtml = `
+                        <button class="add-btn w-full px-4 py-2 mt-2 rounded-full font-bold text-white focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                            Add to Team
+                        </button>
+                    `;
+                    playerCard.addEventListener('click', () => addPlayerToTeam(player));
+                }
+                
+                playerCard.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <img src="${getPlayerImageUrl(player)}" alt="${player.name}" class="rounded-full w-20 h-20 mb-2 border-2 border-white">
+                        <h3 class="text-lg md:text-xl font-semibold text-white">${player.name}</h3>
+                        <p class="text-sm md:text-base text-gray-400 font-medium">
+                            ${player.primaryPosition} / ${player.secondaryPosition || 'N/A'} - ${teamAbbr}
+                        </p>
+                    </div>
+                    <p class="text-2xl font-bold my-2 text-yellow-300">$${player.cost}</p>
+                    ${buttonHtml}
+                `;
+                rosterListEl.appendChild(playerCard);
+            });
+            
+            // Switch views
+            teamListViewEl.style.display = 'none';
+            playerRosterViewEl.style.display = 'block';
+        }
+
+        /**
+         * Displays a temporary message to the user.
+         * @param {string} message The message to display.
+         * @param {string} type 'success' or 'error' for styling.
+         */
+        function showMessage(message, type) {
+            messageBoxEl.textContent = message;
+            messageBoxEl.className = `message-box show message-${type}`;
+            setTimeout(() => {
+                messageBoxEl.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * Adds a player to the current team's roster.
+         * @param {object} player The player object to add.
+         */
+        function addPlayerToTeam(player) {
+            const team = teams[currentPlayer];
+            
+            // Check if player is already drafted
+            const allDraftedPlayers = [...Object.values(teams.team1.roster), ...Object.values(teams.team2.roster)].filter(p => p !== null);
+            if (allDraftedPlayers.some(p => p.name === player.name)) {
+                showMessage(`Player already drafted!`, 'error');
+                return;
+            }
+
+            // Check if team has enough budget
+            if (team.budget < player.cost) {
+                showMessage(`Not enough money for ${player.name}!`, 'error');
+                return;
+            }
+
+            // Find an available slot for the player
+            let targetPosition = null;
+            if (team.roster[player.primaryPosition] === null) {
+                targetPosition = player.primaryPosition;
+            } else if (player.secondaryPosition && team.roster[player.secondaryPosition] === null) {
+                targetPosition = player.secondaryPosition;
+            } else {
+                showMessage(`${player.name}'s positions (${player.primaryPosition}, ${player.secondaryPosition || 'N/A'}) are already filled.`, 'error');
+                return;
+            }
+
+            // Add player to the team's roster
+            team.roster[targetPosition] = player;
+            team.budget -= player.cost;
+            showMessage(`${player.name} added to ${currentPlayer === 'team1' ? 'Team 1' : 'Team 2'}!`, 'success');
+
+            // Update UI
+            updateUI();
+            
+            // Switch to the other team for the next turn
+            currentPlayer = currentPlayer === 'team1' ? 'team2' : 'team1';
+            
+            // Highlight the current drafting team
+            highlightCurrentTeam();
+            
+            // Re-render the player list to update 'Drafted' status
+            const draftedPlayerTeam = Object.keys(teamsData).find(key => teamsData[key].players.some(p => p.name === player.name));
+            if (draftedPlayerTeam) {
+                showTeamRoster(draftedPlayerTeam);
+            }
+        }
+
+        /**
+         * Updates the budget and roster displays for both teams.
+         */
+        function updateUI() {
+            // Update budgets
+            team1BudgetEl.textContent = teams.team1.budget;
+            team2BudgetEl.textContent = teams.team2.budget;
+
+            // Update rosters for both teams
+            updateTeamRosterUI(team1RosterEl, teams.team1, 'red');
+            updateTeamRosterUI(team2RosterEl, teams.team2, 'blue');
+        }
+
+        /**
+         * Helper function to update a single team's roster UI.
+         * @param {HTMLElement} rosterEl The DOM element for the roster.
+         * @param {object} teamData The team's data object.
+         * @param {string} color The color for the card border.
+         */
+        function updateTeamRosterUI(rosterEl, teamData, color) {
+            rosterEl.innerHTML = '';
+            positions.forEach(pos => {
+                const player = teamData.roster[pos];
+                const slot = document.createElement('div');
+                slot.className = `team-roster-slot p-3 rounded-lg shadow-md border-l-4 border-${color}-500 flex flex-col justify-center added-player-card`;
+                
+                let slotContent = '';
+                if (player) {
+                    slotContent = `
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <img src="${getPlayerImageUrl(player)}" alt="${player.name}" class="rounded-full w-8 h-8">
+                                <span class="font-bold text-lg">${player.name}</span>
+                            </div>
+                            <span class="text-sm text-gray-400 font-semibold">$${player.cost}</span>
+                        </div>
+                        <p class="text-xs text-gray-400">${pos} - ${player.primaryPosition}/${player.secondaryPosition || 'N/A'}</p>
+                    `;
+                } else {
+                    slotContent = `<p class="text-sm font-semibold text-gray-400">${pos} Slot - Empty</p>`;
+                }
+                slot.innerHTML = slotContent;
+                rosterEl.appendChild(slot);
+            });
+        }
+        
+        /**
+         * Highlights the current drafting team's roster card with a thicker border.
+         */
+        function highlightCurrentTeam() {
+            const team1Card = document.querySelector('.team-card-red');
+            const team2Card = document.querySelector('.team-card-blue');
+            
+            if (currentPlayer === 'team1') {
+                team1Card.classList.add('highlight-border-red');
+                team2Card.classList.remove('highlight-border-blue');
+            } else {
+                team2Card.classList.add('highlight-border-blue');
+                team1Card.classList.remove('highlight-border-red');
+            }
+        }
+
+        /**
+         * Resets the game to its initial state.
+         */
+        function resetGame() {
+            teams.team1.budget = 50;
+            teams.team1.roster = initialRoster();
+            teams.team2.budget = 50;
+            teams.team2.roster = initialRoster();
+            currentPlayer = 'team1';
+            updateUI();
+            highlightCurrentTeam();
+            renderTeamList();
+            showMessage('Game has been reset!', 'success');
+        }
+
+        // Event listeners for navigation
+        backBtn.addEventListener('click', () => {
+            renderTeamList();
+        });
+
+        // Initialize the game
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTeamList();
+            updateUI();
+            highlightCurrentTeam();
+            resetBtn.addEventListener('click', resetGame);
+        });
+    </script>
+</body>
+</html>
